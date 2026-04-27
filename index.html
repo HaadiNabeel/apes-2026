@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>APES & Bio Master Calendar</title>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        apes: { 50: '#ecfdf5', 100: '#d1fae5', 500: '#10b981', 600: '#059669', 800: '#065f46', 900: '#064e3b' },
+                        bio: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#2563eb', 800: '#1e40af', 900: '#1e3a8a' },
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar for a cleaner look */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        details > summary { list-style: none; }
+        details > summary::-webkit-details-marker { display: none; }
+    </style>
+</head>
+<body class="bg-[#f8fafc] dark:bg-[#0f172a] h-screen flex overflow-hidden font-sans text-gray-800 dark:text-gray-200 transition-colors duration-300">
+
+    <!-- SIDEBAR -->
+    <!-- FIX: Made sidebar slightly slimmer on smaller laptops so calendar gets more room -->
+    <div class="w-[300px] lg:w-[320px] h-full bg-white dark:bg-[#1e293b] shadow-[4px_0_24px_rgba(0,0,0,0.02)] dark:shadow-[4px_0_24px_rgba(0,0,0,0.2)] z-10 overflow-y-auto flex flex-col shrink-0 transition-colors duration-300 border-r border-gray-100 dark:border-gray-800">
+        <!-- Sidebar Header -->
+        <div class="p-6 bg-gradient-to-br from-apes-600 to-bio-600 text-white relative shadow-inner">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h1 class="text-2xl font-extrabold tracking-tight">Focus Calendar</h1>
+                    <p class="text-sm mt-1 opacity-90 font-medium">APES & Biology Prep</p>
+                </div>
+                <button onclick="toggleDarkMode()" class="bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white text-xs px-2.5 py-1.5 rounded-md transition shadow-sm font-medium">
+                    <span id="theme-icon">🌙</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="p-5 flex-1 flex flex-col gap-5">
+            
+            <!-- AI ASSISTANT PANEL -->
+            <div class="bg-indigo-50/50 dark:bg-indigo-900/10 border border-indigo-100 dark:border-indigo-800/50 rounded-xl p-4 transition-all">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="text-xl">🤖</span>
+                    <h3 class="font-bold text-indigo-900 dark:text-indigo-300 text-sm">AI Assistant</h3>
+                </div>
+                <ul class="text-[11px] font-medium text-indigo-700/80 dark:text-indigo-400/80 space-y-1.5 mb-4">
+                    <li class="flex items-center justify-between">Smart Sorting <span class="text-green-500 font-bold">ON</span></li>
+                    <li class="flex items-center justify-between">Load Warnings <span class="text-green-500 font-bold">ON</span></li>
+                </ul>
+                <button onclick="aiPanicButton()" class="w-full bg-gradient-to-r from-red-500 to-rose-500 hover:from-red-600 hover:to-rose-600 shadow-sm shadow-red-500/30 text-white rounded-lg p-2.5 text-xs font-bold transition-all transform active:scale-95">
+                    🚨 Move Past Due to Today
+                </button>
+            </div>
+
+            <!-- ADD NEW EVENT -->
+            <div class="bg-gray-50 dark:bg-[#0f172a]/50 border border-gray-100 dark:border-gray-800 rounded-xl p-4">
+                <h3 class="font-bold text-sm mb-3 flex items-center gap-2"><span>✏️</span> Quick Add</h3>
+                <input type="date" id="newEventDate" class="w-full text-xs p-2 mb-2 bg-white dark:bg-[#1e293b] border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-bio-500 transition-all">
+                <input type="text" id="newEventTitle" placeholder="What needs to get done?" class="w-full text-xs p-2 mb-2 bg-white dark:bg-[#1e293b] border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-bio-500 transition-all">
+                <div class="flex gap-2 mb-3">
+                    <select id="newEventClass" class="flex-1 text-xs p-2 bg-white dark:bg-[#1e293b] border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-bio-500 transition-all font-medium">
+                        <option value="APES">🌍 APES</option>
+                        <option value="Biology">🧬 Biology</option>
+                        <option value="General">📌 General</option>
+                    </select>
+                </div>
+                <button onclick="addEvent()" class="w-full bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg p-2.5 text-xs font-bold hover:bg-gray-800 dark:hover:bg-gray-100 transition-all shadow-sm">
+                    Add to Calendar
+                </button>
+            </div>
+
+            <!-- ICS FILE IMPORT -->
+            <details class="bg-gray-50 dark:bg-[#0f172a]/50 border border-gray-100 dark:border-gray-800 rounded-xl group overflow-hidden">
+                <summary class="p-3 text-xs font-bold cursor-pointer hover:bg-gray-100 dark:hover:bg-[#1e293b] transition flex justify-between items-center">
+                    <span class="flex items-center gap-2"><span>📥</span> Canvas Import (.ics)</span>
+                    <span class="opacity-40 group-open:rotate-180 transition-transform">▼</span>
+                </summary>
+                <div class="p-4 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-transparent">
+                    <input type="file" id="icsFileInput" accept=".ics" class="w-full text-[10px] text-gray-500 file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-[10px] file:font-semibold file:bg-bio-50 file:text-bio-600 hover:file:bg-bio-100 mb-3 cursor-pointer">
+                    <button onclick="importICS()" class="w-full bg-bio-50 text-bio-600 dark:bg-bio-900/30 dark:text-bio-400 border border-bio-200 dark:border-bio-800 rounded-lg p-2 text-xs font-bold hover:bg-bio-100 dark:hover:bg-bio-900/50 transition-all">
+                        Sync File
+                    </button>
+                </div>
+            </details>
+
+            <!-- PRACTICE LINKS -->
+            <div class="bg-gray-50 dark:bg-[#0f172a]/50 border border-gray-100 dark:border-gray-800 rounded-xl p-4">
+                <h3 class="font-bold text-sm mb-3 flex items-center gap-2"><span>🔗</span> Study Resources</h3>
+                <div id="resource-folders-container" class="space-y-1.5 mb-3"></div>
+                <div class="flex gap-1.5 mt-3 pt-3 border-t border-gray-200 dark:border-gray-800">
+                    <input type="text" id="newResourceCategory" placeholder="New Folder..." class="flex-1 text-[11px] p-1.5 bg-white dark:bg-[#1e293b] border border-gray-200 dark:border-gray-700 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-400">
+                    <button onclick="addResourceCategory()" class="bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-md px-2.5 font-bold hover:bg-gray-300 transition">+</button>
+                </div>
+            </div>
+
+            <!-- LEGEND / FILTERS -->
+            <div class="pt-2">
+                <h2 class="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">Filters</h2>
+                <ul class="space-y-2 text-sm font-medium">
+                    <li id="legend-APES" onclick="toggleClassFilter('APES')" class="flex items-center justify-between cursor-pointer group hover:bg-gray-50 dark:hover:bg-[#0f172a]/50 p-1.5 rounded-lg transition-all -ml-1.5">
+                        <div class="flex items-center gap-3">
+                            <span class="w-3 h-3 rounded-full bg-apes-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]"></span> 
+                            <span>APES</span>
+                        </div>
+                        <span class="text-[10px] opacity-0 group-hover:opacity-40 transition-opacity">Toggle</span>
+                    </li>
+                    <li id="legend-Biology" onclick="toggleClassFilter('Biology')" class="flex items-center justify-between cursor-pointer group hover:bg-gray-50 dark:hover:bg-[#0f172a]/50 p-1.5 rounded-lg transition-all -ml-1.5">
+                        <div class="flex items-center gap-3">
+                            <span class="w-3 h-3 rounded-full bg-bio-500 shadow-[0_0_8px_rgba(59,130,246,0.4)]"></span> 
+                            <span>Biology</span>
+                        </div>
+                        <span class="text-[10px] opacity-0 group-hover:opacity-40 transition-opacity">Toggle</span>
+                    </li>
+                    <li id="legend-General" onclick="toggleClassFilter('General')" class="flex items-center justify-between cursor-pointer group hover:bg-gray-50 dark:hover:bg-[#0f172a]/50 p-1.5 rounded-lg transition-all -ml-1.5">
+                        <div class="flex items-center gap-3">
+                            <span class="w-3 h-3 rounded-full bg-gray-400 shadow-[0_0_8px_rgba(156,163,175,0.4)]"></span> 
+                            <span>General</span>
+                        </div>
+                        <span class="text-[10px] opacity-0 group-hover:opacity-40 transition-opacity">Toggle</span>
+                    </li>
+                </ul>
+            </div>
+            <div class="pb-6"></div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT: Calendar Area -->
+    <div class="flex-1 h-full overflow-y-auto p-6 md:p-10 relative scroll-smooth">
+        <!-- Sticky header fade -->
+        <div class="sticky top-0 h-6 w-full bg-gradient-to-b from-[#f8fafc] dark:from-[#0f172a] to-transparent z-10 -mt-10 mb-4 pointer-events-none"></div>
+        
+        <div class="max-w-[1200px] mx-auto" id="calendar-container">
+            <!-- Calendars injected here -->
+        </div>
+        <div class="h-10"></div>
+    </div>
+
+    <script>
+        // --- CORE SETUP & TIME ---
+        let todayStr = getTodayString();
+        function getTodayString() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+        setInterval(() => {
+            const currentDayStr = getTodayString();
+            if (currentDayStr !== todayStr) { todayStr = currentDayStr; renderAll(); }
+        }, 60000);
+
+        // --- THEME ---
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            document.getElementById('theme-icon').innerText = '☀️';
+        }
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            document.getElementById('theme-icon').innerText = isDark ? '☀️' : '🌙';
+        }
+
+        // --- NEW ISOLATED STORAGE (v2) ---
+        let daysOff = JSON.parse(localStorage.getItem('savedDaysOff_v2')) || {}; 
+        let customEvents = JSON.parse(localStorage.getItem('savedCustomEvents_v2')) || {};
+        let deletedFixedEvents = JSON.parse(localStorage.getItem('savedDeletedFixedEvents_v2')) || {};
+        let completedEvents = JSON.parse(localStorage.getItem('savedCompletedEvents_v2')) || {};
+        let hiddenClasses = JSON.parse(localStorage.getItem('savedHiddenClasses_v2')) || [];
+
+        const defaultLinks = {
+            "APES Portals & FRQs": [
+                { title: "AP Classroom Login", url: "https://myap.collegeboard.org/login" },
+                { title: "Released FRQs (College Board)", url: "https://apcentral.collegeboard.org/courses/ap-environmental-science/exam/past-exam-questions" },
+                { title: "Test Wizard Practice", url: "http://www.TestWizard.com" }
+            ],
+            "Unit 1: Ecosystems": [
+                { title: "Bozeman: Ecosystem Ecology", url: "https://www.youtube.com/results?search_query=Bozeman+007+Ecosystem+Ecology" },
+                { title: "Crash Course: Ecosystems", url: "https://www.youtube.com/results?search_query=Crash+Course+Ecology" },
+                { title: "Practice FRQs: 2018 #3, 2012 #4", url: "https://apcentral.collegeboard.org/courses/ap-environmental-science/exam/past-exam-questions" }
+            ],
+            "Unit 2: Biodiversity": [
+                { title: "Bozeman: Ecosystem Diversity", url: "https://www.youtube.com/results?search_query=Bozeman+009+Ecosystem+Diversity" },
+                { title: "TED-Ed: Why is Biodiversity Important?", url: "https://www.youtube.com/results?search_query=TED+Ed+Why+is+Biodiversity+Important" },
+                { title: "Practice FRQ: 2016 #1", url: "https://apcentral.collegeboard.org/courses/ap-environmental-science/exam/past-exam-questions" }
+            ],
+            "Unit 3: Populations": [
+                { title: "Bozeman: Population Ecology", url: "https://www.youtube.com/results?search_query=Bozeman+012+Population+Ecology" },
+                { title: "Crash Course: Human Population Growth", url: "https://www.youtube.com/results?search_query=Crash+Course+Human+Population+Growth" },
+                { title: "Practice FRQs: 2008 #4, 2017 #2", url: "https://apcentral.collegeboard.org/courses/ap-environmental-science/exam/past-exam-questions" }
+            ],
+            "Unit 4: Earth Systems": [
+                { title: "Bozeman: Earth Systems", url: "https://www.youtube.com/results?search_query=Bozeman+002+Environmental+Systems" },
+                { title: "Crash Course: Earth Science", url: "https://www.youtube.com/results?search_query=Crash+Course+Earth+Science" },
+                { title: "Practice FRQs: 2016 #2, 2014 #3", url: "https://apcentral.collegeboard.org/courses/ap-environmental-science/exam/past-exam-questions" }
+            ],
+            "Unit 5: Land & Water Use": [
+                { title: "Tragedy of the Commons", url: "https://www.youtube.com/watch?v=CxC161GvMPc" },
+                { title: "Will the ocean run out of fish?", url: "https://www.youtube.com/watch?v=WNdR808jMSA" },
+                { title: "Cows, Carbon, and Climate", url: "https://www.youtube.com/watch?v=4Z75A_JMBx4" },
+                { title: "The Agricultural Revolution", url: "https://www.youtube.com/watch?v=Yocja_N5s1I" },
+                { title: "How Safe are Pesticides?", url: "https://www.youtube.com/watch?v=eF_fbTbHdyg" },
+                { title: "Practice FRQs: 2011 #4, 2013 #1", url: "https://apcentral.collegeboard.org/courses/ap-environmental-science/exam/past-exam-questions" }
+            ],
+            "Unit 6: Energy": [
+                { title: "Bozeman: Energy Concepts", url: "https://www.youtube.com/results?search_query=Bozeman+022+Energy+Concepts" },
+                { title: "TED-Ed: Guide to Energy on Earth", url: "https://www.youtube.com/results?search_query=TED+Ed+Guide+to+Energy+on+Earth" },
+                { title: "Practice FRQs: 2018 #2, 2011 #3", url: "https://apcentral.collegeboard.org/courses/ap-environmental-science/exam/past-exam-questions" }
+            ],
+            "Unit 7: Air Pollution": [
+                { title: "Bozeman: Air Pollution", url: "https://www.youtube.com/results?search_query=Bozeman+029+Air+Pollution" },
+                { title: "TED-Ed: The Science of Smog", url: "https://www.youtube.com/results?search_query=TED+Ed+The+Science+of+Smog" },
+                { title: "Practice FRQs: 2018 #4, 2010 #1", url: "https://apcentral.collegeboard.org/courses/ap-environmental-science/exam/past-exam-questions" }
+            ],
+            "Unit 8: Aquatic & Terrestrial Pollution": [
+                { title: "Bozeman: Water Pollution", url: "https://www.youtube.com/results?search_query=Bozeman+030+Water+Pollution" },
+                { title: "TED-Ed: Dead Zone of Gulf of Mexico", url: "https://www.youtube.com/results?search_query=TED+Ed+dead+zone+gulf+of+mexico" },
+                { title: "Practice FRQs: 2015 #3, 2014 #2", url: "https://apcentral.collegeboard.org/courses/ap-environmental-science/exam/past-exam-questions" }
+            ],
+            "Unit 9: Global Change": [
+                { title: "Bozeman: Global Climate Change", url: "https://www.youtube.com/results?search_query=Bozeman+034+Global+Climate+Change" },
+                { title: "TED-Ed: Earth's Giant Game of Tetris", url: "https://www.youtube.com/results?search_query=TED+Ed+Climate+Change+Tetris" },
+                { title: "Practice FRQs: 2013 #3, 2010 #4", url: "https://apcentral.collegeboard.org/courses/ap-environmental-science/exam/past-exam-questions" }
+            ]
+        };
+        // Use v4 so the new default links automatically show up
+        let savedResourceLinks = JSON.parse(localStorage.getItem('savedResourceLinks_v4')) || defaultLinks;
+
+        // --- CLASS STYLES (Modern Pills) ---
+        const classStyles = {
+            "APES": "bg-apes-50 text-apes-800 border-apes-200 dark:bg-apes-900/30 dark:text-apes-300 dark:border-apes-800/50 hover:bg-apes-100 dark:hover:bg-apes-900/50",
+            "Biology": "bg-bio-50 text-bio-800 border-bio-200 dark:bg-bio-900/30 dark:text-bio-300 dark:border-bio-800/50 hover:bg-bio-100 dark:hover:bg-bio-900/50",
+            "General": "bg-gray-100 text-gray-700 border-gray-200 dark:bg-gray-800/60 dark:text-gray-300 dark:border-gray-700 hover:bg-gray-200 dark:hover:bg-gray-800" 
+        };
+        const classDots = { "APES": "bg-apes-500", "Biology": "bg-bio-500", "General": "bg-gray-400" };
+
+        // --- HARDCODED EVENTS ---
+        let fixedEvents = {
+            // APES
+            "2026-04-08": [{ title: "8.1 point-non point", class: "APES" }],
+            "2026-04-09": [{ title: "8.2 Human Impacts", class: "APES" }],
+            "2026-04-10": [{ title: "FRQ 2019 #4", class: "APES", url: "https://apcentral.collegeboard.org/courses/ap-environmental-science/exam/past-exam-questions" }],
+            "2026-04-11": [{ title: "Unit 7 Full Practice", class: "APES" }],
+            "2026-04-14": [{ title: "8.3 Endocrine Disruptors", class: "APES" }],
+            "2026-04-15": [{ title: "8.4 Wetlands & 8.5 Eutro.", class: "APES" }, { title: "HW: Edpuzzle Eutrophication", class: "APES", url: "https://docs.google.com/document/d/1b4SMQk9d-4vA0mrInS_r81DgsyNcbHmwsHvnJ4rCxko/edit?pli=1&tab=t.0" }],
+            "2026-04-16": [{ title: "8.6 Thermal Poll. & 8.7 Pops", class: "APES" }, { title: "AP classroom open", class: "APES", url: "https://myap.collegeboard.org/login" }],
+            "2026-04-17": [{ title: "Unit 8a Quiz (8.1-8.8)", class: "APES" }, { title: "Thermal Pollution Quiz", class: "APES", url: "https://apclassroom.collegeboard.org/14/assessments/assignments/77013567" }],
+            "2026-04-19": [{ title: "Endocrine disruptors DUE", class: "APES", url: "https://docs.google.com/document/d/1b4SMQk9d-4vA0mrInS_r81DgsyNcbHmwsHvnJ4rCxko/edit?pli=1&tab=t.0" }],
+            "2026-04-20": [{ title: "FRQ & Permission Slips DUE", class: "APES" }, { title: "8.8 Bioaccumulation Edpuzzle", class: "APES", url: "https://docs.google.com/document/d/1b4SMQk9d-4vA0mrInS_r81DgsyNcbHmwsHvnJ4rCxko/edit?pli=1&tab=t.0" }],
+            "2026-04-21": [{ title: "Map locations & questions", class: "APES" }],
+            "2026-04-22": [{ title: "Edpuzzle unit 8 DUE", class: "APES", url: "https://docs.google.com/document/d/1b4SMQk9d-4vA0mrInS_r81DgsyNcbHmwsHvnJ4rCxko/edit?pli=1&tab=t.0" }],
+            "2026-04-23": [{ title: "Unit 8 Exam", class: "APES" }, { title: "9.1-9.2 Ozone", class: "APES" }],
+            "2026-04-24": [{ title: "FIELD TRIP!! 🚌", class: "APES" }, { title: "HW: Edpuzzle what ozone", class: "APES", url: "https://docs.google.com/document/d/1b4SMQk9d-4vA0mrInS_r81DgsyNcbHmwsHvnJ4rCxko/edit?pli=1&tab=t.0" }],
+            "2026-04-27": [{ title: "9.3 & 9.4 Greenhouse Effect", class: "APES" }, { title: "HW: Edpuzzle Greenhouse effect", class: "APES", url: "https://docs.google.com/document/d/1b4SMQk9d-4vA0mrInS_r81DgsyNcbHmwsHvnJ4rCxko/edit?pli=1&tab=t.0" }],
+            "2026-04-28": [{ title: "9.5 & 9.6 Climate Change", class: "APES" }, { title: "POGIL- Climate Change", class: "APES" }, { title: "Edpuzzle: How to FRQ 1", class: "APES", url: "https://docs.google.com/document/d/1b4SMQk9d-4vA0mrInS_r81DgsyNcbHmwsHvnJ4rCxko/edit?pli=1&tab=t.0" }],
+            "2026-04-29": [{ title: "9.7 Ocean Acidification", class: "APES" }, { title: "Edpuzzle How to FRQ #2", class: "APES", url: "https://docs.google.com/document/d/1b4SMQk9d-4vA0mrInS_r81DgsyNcbHmwsHvnJ4rCxko/edit?pli=1&tab=t.0" }],
+            "2026-04-30": [{ title: "9.8 & 9.9 Invasive/Endangered", class: "APES" }, { title: "Edpuzzle How to FRQ #3", class: "APES", url: "https://docs.google.com/document/d/1b4SMQk9d-4vA0mrInS_r81DgsyNcbHmwsHvnJ4rCxko/edit?pli=1&tab=t.0" }],
+            "2026-05-01": [{ title: "9.10 Human threats to biodiversity", class: "APES" }],
+            "2026-05-04": [{ title: "Edpuzzle Unit 9 DUE", class: "APES", url: "https://docs.google.com/document/d/1b4SMQk9d-4vA0mrInS_r81DgsyNcbHmwsHvnJ4rCxko/edit?pli=1&tab=t.0" }],
+            "2026-05-05": [{ title: "Unit 9 Exam", class: "APES" }, { title: "Study Guide 1.1-1.11 & Quiz", class: "APES" }],
+            "2026-05-06": [{ title: "FRQ 2019 #3", class: "APES", url: "https://apcentral.collegeboard.org/courses/ap-environmental-science/exam/past-exam-questions" }, { title: "URP Study Guide 2", class: "APES" }],
+            "2026-05-07": [{ title: "Unit 3 Study Guide & Quiz", class: "APES" }],
+            "2026-05-08": [{ title: "MOCK EXAM 1", class: "APES" }, { title: "Unit 4 Study Guide", class: "APES" }],
+            "2026-05-09": [{ title: "Unit 6 Playlist & URP 6", class: "APES" }],
+            "2026-05-10": [{ title: "Live Review (Units 1-5)", class: "APES" }],
+            "2026-05-11": [{ title: "Live Review (Units 6-9)", class: "APES" }],
+            "2026-05-12": [{ title: "MOCK EXAM 2", class: "APES" }],
+            "2026-05-13": [{ title: "MOCK EXAM 3", class: "APES" }],
+            "2026-05-15": [{ title: "APES EXAM DAY!! 🌍", class: "APES" }],
+            
+            // Biology
+            "2026-05-19": [{ title: "Topic 1 transport Body Systems", class: "Biology" }],
+            "2026-05-21": [{ title: "Regents review book pp45, 48-49", class: "Biology" }],
+            "2026-05-22": [{ title: "Test Wizard practice (CCER-YCKM-UK)", class: "Biology", url: "http://www.TestWizard.com" }],
+            "2026-05-25": [{ title: "Finish HW from 22nd/23rd", class: "Biology" }, { title: "Memorial Day", class: "General" }],
+            "2026-05-26": [{ title: "Quiz: body systems", class: "Biology" }, { title: "HW: rest of Body Systems", class: "Biology" }],
+            "2026-05-28": [{ title: "Topic 3 Quiz: Nervous & Endo Repro", class: "Biology" }],
+            "2026-06-16": [{ title: "Last Day of Classes", class: "General" }],
+            "2026-06-18": [{ title: "Biology Regents @ 7:40am", class: "Biology" }],
+            "2026-06-19": [{ title: "Juneteenth", class: "General" }]
+        };
+
+        // --- RENDER PRACTICE LINKS ---
+        function renderResourceLinks() {
+            const container = document.getElementById('resource-folders-container');
+            container.innerHTML = '';
+            Object.keys(savedResourceLinks).forEach(category => {
+                let linksHtml = '';
+                savedResourceLinks[category].forEach((linkObj, index) => {
+                    linksHtml += `
+                    <div class="flex items-center justify-between py-1.5 group/link">
+                        <a href="${linkObj.url}" target="_blank" class="text-[11px] text-gray-600 dark:text-gray-400 hover:text-bio-600 dark:hover:text-bio-400 hover:underline truncate pr-2 flex items-center gap-1.5" title="${linkObj.url}">
+                            <span class="text-gray-300 dark:text-gray-600">↳</span> ${linkObj.title}
+                        </a>
+                        <button onclick="deleteResourceLink('${category}', ${index})" class="text-[10px] text-red-400 hover:text-red-600 opacity-0 group-hover/link:opacity-100 transition px-1">✕</button>
+                    </div>`;
+                });
+                const html = `
+                <details class="bg-white dark:bg-[#1e293b] border border-gray-100 dark:border-gray-800 rounded-lg overflow-hidden shadow-sm group">
+                    <summary class="p-2.5 text-xs font-semibold cursor-pointer hover:bg-gray-50 dark:hover:bg-[#0f172a]/30 transition flex justify-between items-center text-gray-700 dark:text-gray-300">
+                        <span class="flex items-center gap-2"><span class="text-[10px] opacity-40 group-open:rotate-90 transition-transform">▶</span> ${category}</span>
+                        <button onclick="deleteResourceCategory('${category}', event)" class="text-gray-300 hover:text-red-500 transition px-1">✕</button>
+                    </summary>
+                    <div class="px-3 pb-3 pt-1 border-t border-gray-50 dark:border-gray-800/50">
+                        ${linksHtml || '<p class="text-[10px] text-gray-400 italic mb-1 pt-1">No links added.</p>'}
+                        <div class="flex flex-col gap-1.5 mt-2">
+                            <input type="text" id="newTitle-${category}" placeholder="Link Title" class="text-[10px] p-1.5 bg-gray-50 dark:bg-[#0f172a]/50 border border-gray-200 dark:border-gray-700 rounded focus:outline-none">
+                            <div class="flex gap-1.5">
+                                <input type="url" id="newUrl-${category}" placeholder="https://..." class="flex-1 text-[10px] p-1.5 bg-gray-50 dark:bg-[#0f172a]/50 border border-gray-200 dark:border-gray-700 rounded focus:outline-none">
+                                <button onclick="addResourceLink('${category}')" class="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 rounded px-2.5 text-[10px] font-bold transition">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </details>`;
+                container.innerHTML += html;
+            });
+        }
+        function addResourceCategory() {
+            const input = document.getElementById('newResourceCategory');
+            const categoryName = input.value.trim();
+            if(!categoryName) return;
+            if(!savedResourceLinks[categoryName]) {
+                savedResourceLinks[categoryName] = [];
+                saveResourcesToLocal(); input.value = ''; renderResourceLinks();
+            } else { alert("Folder already exists!"); }
+        }
+        function deleteResourceCategory(category, event) {
+            event.preventDefault(); 
+            if(confirm(`Delete the "${category}" folder and all its links?`)) {
+                delete savedResourceLinks[category]; saveResourcesToLocal(); renderResourceLinks();
+            }
+        }
+        function addResourceLink(category) {
+            const titleInput = document.getElementById(`newTitle-${category}`);
+            const urlInput = document.getElementById(`newUrl-${category}`);
+            const title = titleInput.value.trim(); let url = urlInput.value.trim();
+            if(!title || !url) { alert("Provide a title and URL."); return; }
+            if(!url.startsWith('http')) url = 'https://' + url;
+            savedResourceLinks[category].push({ title, url });
+            saveResourcesToLocal(); renderResourceLinks();
+        }
+        function deleteResourceLink(category, index) {
+            savedResourceLinks[category].splice(index, 1); saveResourcesToLocal(); renderResourceLinks();
+        }
+        function saveResourcesToLocal() { localStorage.setItem('savedResourceLinks_v3', JSON.stringify(savedResourceLinks)); }
+
+        // --- AI PANIC BUTTON ---
+        function aiPanicButton() {
+            if(!confirm("Move all unfinished assignments from past days to today?")) return;
+            let itemsMoved = 0;
+            
+            Object.keys(customEvents).forEach(dateStr => {
+                if(dateStr < todayStr) {
+                    let keptEvents = [];
+                    customEvents[dateStr].forEach(ev => {
+                        const t = ev.title.toLowerCase();
+                        if(t.includes('exam') || t.includes('regent') || t.includes('final') || (completedEvents[dateStr] && completedEvents[dateStr].includes(ev.title))) {
+                            keptEvents.push(ev);
+                        } else {
+                            if(!customEvents[todayStr]) customEvents[todayStr] = [];
+                            customEvents[todayStr].push(ev); itemsMoved++;
+                        }
+                    });
+                    if(keptEvents.length > 0) customEvents[dateStr] = keptEvents; else delete customEvents[dateStr];
+                }
+            });
+
+            Object.keys(fixedEvents).forEach(dateStr => {
+                if(dateStr < todayStr) {
+                    fixedEvents[dateStr].forEach(ev => {
+                        if(deletedFixedEvents[dateStr] && deletedFixedEvents[dateStr].includes(ev.title)) return;
+                        if(completedEvents[dateStr] && completedEvents[dateStr].includes(ev.title)) return;
+                        const t = ev.title.toLowerCase();
+                        if(t.includes('exam') || t.includes('regent') || t.includes('final') || t.includes('trip') || t.includes('closed')) return;
+                        if(!customEvents[todayStr]) customEvents[todayStr] = [];
+                        if(!customEvents[todayStr].some(e => e.title === ev.title)) {
+                            customEvents[todayStr].push({ title: ev.title, class: ev.class }); itemsMoved++;
+                        }
+                        if(!deletedFixedEvents[dateStr]) deletedFixedEvents[dateStr] = [];
+                        deletedFixedEvents[dateStr].push(ev.title);
+                    });
+                }
+            });
+
+            if(itemsMoved > 0) {
+                localStorage.setItem('savedCustomEvents_v2', JSON.stringify(customEvents));
+                localStorage.setItem('savedDeletedFixedEvents_v2', JSON.stringify(deletedFixedEvents));
+                renderAll(); alert(`Rescheduled ${itemsMoved} past assignments to today!`);
+            } else { alert("You're all caught up! No past assignments to reschedule."); }
+        }
+
+        // --- ICS FILE IMPORT ---
+        function importICS() {
+            const fileInput = document.getElementById('icsFileInput');
+            const file = fileInput.files[0];
+            if (!file) { alert("Please select your .ics file first!"); return; }
+            const reader = new FileReader();
+            reader.onload = function(e) { parseICS(e.target.result); };
+            reader.readAsText(file);
+        }
+        function parseICS(icsText) {
+            const lines = icsText.split(/\r?\n/);
+            let currentEvent = {}; let addedCount = 0;
+            for (let i = 0; i < lines.length; i++) {
+                let line = lines[i];
+                while (i + 1 < lines.length && (lines[i+1].startsWith(' ') || lines[i+1].startsWith('\t'))) {
+                    i++; line += lines[i].substring(1);
+                }
+                if (line.startsWith('BEGIN:VEVENT')) { currentEvent = {}; } 
+                else if (line.startsWith('SUMMARY:')) { currentEvent.title = line.substring(8).trim().replace(/\\,/g, ',').replace(/\\;/g, ';'); } 
+                else if (line.startsWith('DTSTART')) {
+                    const parts = line.split(':');
+                    if (parts.length > 1) {
+                        const dateStr = parts[1].substring(0, 8); 
+                        if (/^\d{8}$/.test(dateStr)) {
+                            currentEvent.date = `${dateStr.substring(0, 4)}-${dateStr.substring(4, 6)}-${dateStr.substring(6, 8)}`;
+                        }
+                    }
+                } 
+                else if (line.startsWith('END:VEVENT')) {
+                    if (currentEvent.title && currentEvent.date) {
+                        const dateStr = currentEvent.date;
+                        if (!customEvents[dateStr]) customEvents[dateStr] = [];
+                        if (!customEvents[dateStr].some(e => e.title === currentEvent.title)) {
+                            // Try to guess class based on title
+                            let assignedClass = "General";
+                            if(currentEvent.title.toLowerCase().includes('apes') || currentEvent.title.toLowerCase().includes('environment')) assignedClass = "APES";
+                            if(currentEvent.title.toLowerCase().includes('bio') || currentEvent.title.toLowerCase().includes('living')) assignedClass = "Biology";
+                            
+                            customEvents[dateStr].push({ title: currentEvent.title, class: assignedClass, isFixed: false });
+                            addedCount++;
+                        }
+                    }
+                }
+            }
+            if (addedCount > 0) {
+                localStorage.setItem('savedCustomEvents_v2', JSON.stringify(customEvents));
+                renderAll(); alert(`Success! Uploaded ${addedCount} assignments to your calendar.`);
+                document.getElementById('icsFileInput').value = "";
+            } else { alert("No new assignments found, or they are all already on your calendar!"); }
+        }
+
+        // --- CALENDAR LOGIC & RENDER ---
+        function sortEvents(eventsArray) {
+            return eventsArray.sort((a, b) => {
+                const getPriority = (ev) => {
+                    let text = ev.title.toLowerCase();
+                    if(text.includes('exam') || text.includes('regent') || text.includes('final') || text.includes('mock')) return 1; 
+                    if(text.includes('quiz') || text.includes('due')) return 2; 
+                    if(text.includes('closed') || text.includes('trip') || text.includes('memorial') || text.includes('juneteenth')) return 3;
+                    return 4; 
+                };
+                return getPriority(a) - getPriority(b);
+            });
+        }
+        function toggleClassFilter(className) {
+            if (hiddenClasses.includes(className)) hiddenClasses = hiddenClasses.filter(c => c !== className);
+            else hiddenClasses.push(className);
+            localStorage.setItem('savedHiddenClasses_v2', JSON.stringify(hiddenClasses)); renderAll();
+        }
+        function updateLegendUI() {
+            const classes = ["APES", "Biology", "General"];
+            classes.forEach(cls => {
+                const el = document.getElementById(`legend-${cls}`);
+                if (el) {
+                    if (hiddenClasses.includes(cls)) { el.classList.add('opacity-30', 'grayscale'); } 
+                    else { el.classList.remove('opacity-30', 'grayscale'); }
+                }
+            });
+        }
+        function deleteEvent(dateStr, title, isFixed) {
+            if(!confirm(`Delete "${title}"?`)) return;
+            if(isFixed) {
+                if(!deletedFixedEvents[dateStr]) deletedFixedEvents[dateStr] = [];
+                deletedFixedEvents[dateStr].push(title);
+                localStorage.setItem('savedDeletedFixedEvents_v2', JSON.stringify(deletedFixedEvents));
+            } else {
+                if(customEvents[dateStr]) {
+                    customEvents[dateStr] = customEvents[dateStr].filter(ev => ev.title !== title);
+                    if(customEvents[dateStr].length === 0) delete customEvents[dateStr];
+                    localStorage.setItem('savedCustomEvents_v2', JSON.stringify(customEvents));
+                }
+            }
+            if (completedEvents[dateStr]) {
+                completedEvents[dateStr] = completedEvents[dateStr].filter(t => t !== title);
+                if (completedEvents[dateStr].length === 0) delete completedEvents[dateStr];
+                localStorage.setItem('savedCompletedEvents_v2', JSON.stringify(completedEvents));
+            }
+            renderAll();
+        }
+        function toggleEventDone(dateStr, title) {
+            if (!completedEvents[dateStr]) completedEvents[dateStr] = [];
+            const index = completedEvents[dateStr].indexOf(title);
+            if (index > -1) {
+                completedEvents[dateStr].splice(index, 1);
+                if (completedEvents[dateStr].length === 0) delete completedEvents[dateStr];
+            } else { completedEvents[dateStr].push(title); }
+            localStorage.setItem('savedCompletedEvents_v2', JSON.stringify(completedEvents));
+            renderAll();
+        }
+        function addEvent() {
+            const dateInput = document.getElementById('newEventDate').value;
+            const titleInput = document.getElementById('newEventTitle').value;
+            const classInput = document.getElementById('newEventClass').value;
+            if(!dateInput || !titleInput) { alert('Please select a date and enter an event title.'); return; }
+            if(!customEvents[dateInput]) customEvents[dateInput] = [];
+            customEvents[dateInput].push({ title: titleInput, class: classInput });
+            localStorage.setItem('savedCustomEvents_v2', JSON.stringify(customEvents));
+            document.getElementById('newEventTitle').value = '';
+            renderAll();
+        }
+        function toggleDayOff(dateStr, isNoSchool) {
+            if (isNoSchool) { if (daysOff[dateStr] === false) delete daysOff[dateStr]; else daysOff[dateStr] = false; } 
+            else { if(daysOff[dateStr] === true) delete daysOff[dateStr]; else daysOff[dateStr] = true; }
+            localStorage.setItem('savedDaysOff_v2', JSON.stringify(daysOff)); renderAll();
+        }
+
+        function renderMonthHTML(year, month, monthName) {
+            // FIX: Added overflow-x-auto and min-w-[800px] to prevent extreme text squishing
+            let html = `<div class="mb-14 overflow-x-auto w-full pb-4">`;
+            html += `<div class="min-w-[800px] pr-2">`;
+            html += `<h2 class="text-3xl font-extrabold tracking-tight mb-6 ml-2 text-gray-900 dark:text-white">${monthName} <span class="text-gray-400 dark:text-gray-600 font-medium">${year}</span></h2>`;
+            
+            // Floating Grid Container
+            html += `<div class="grid grid-cols-7 gap-2 md:gap-3">`;
+
+            const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            days.forEach(day => { 
+                html += `<div class="text-center font-bold text-[10px] uppercase tracking-widest text-gray-400 dark:text-gray-500 pb-2">${day}</div>`; 
+            });
+
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const startDayOfWeek = new Date(year, month, 1).getDay();
+
+            for(let i=0; i<startDayOfWeek; i++) { html += `<div class="hidden sm:block"></div>`; }
+
+            for(let i=1; i<=daysInMonth; i++) {
+                const dateStr = `${year}-${String(month+1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                const isPast = dateStr < todayStr; 
+                const isToday = dateStr === todayStr;
+                const isHoliday = ['2026-05-25', '2026-06-19'].includes(dateStr);
+                
+                let isOff = isHoliday ? daysOff[dateStr] !== false : daysOff[dateStr] === true;  
+
+                // Base Card Styling
+                let boxClasses = "min-h-[120px] rounded-2xl p-2.5 transition-all duration-200 relative group flex flex-col border shadow-sm ";
+                
+                if (isOff) boxClasses += "bg-red-50/50 dark:bg-red-900/10 border-red-100 dark:border-red-900/30 "; 
+                else if (isPast) boxClasses += "bg-white/50 dark:bg-[#1e293b]/50 border-gray-100 dark:border-gray-800/50 opacity-60 "; 
+                else if (isToday) boxClasses += "bg-yellow-50 dark:bg-yellow-900/10 border-yellow-300 dark:border-yellow-700 shadow-md ring-2 ring-yellow-400/20 "; 
+                else boxClasses += "bg-white dark:bg-[#1e293b] border-gray-100 dark:border-gray-800 hover:shadow-md hover:border-gray-200 dark:hover:border-gray-700 "; 
+
+                let todaysEvents = [];
+                if(fixedEvents[dateStr]) { fixedEvents[dateStr].forEach(ev => { if(!deletedFixedEvents[dateStr] || !deletedFixedEvents[dateStr].includes(ev.title)) { todaysEvents.push({...ev, isFixed: true}); } }); }
+                if(customEvents[dateStr]) { customEvents[dateStr].forEach(ev => { todaysEvents.push({...ev, isFixed: false}); }); }
+                
+                todaysEvents = todaysEvents.filter(ev => !hiddenClasses.includes(ev.class));
+                todaysEvents = sortEvents(todaysEvents);
+
+                let eventHtml = '';
+                todaysEvents.forEach(ev => {
+                    const isDone = completedEvents[dateStr] && completedEvents[dateStr].includes(ev.title);
+                    const doneStyle = isDone ? "opacity-40 scale-[0.98] grayscale" : "";
+                    const colorClass = classStyles[ev.class] || classStyles["General"];
+                    
+                    // Safely define checkmark colors so Tailwind doesn't accidentally remove them
+                    let checkBg = "bg-gray-400", checkBorder = "border-gray-400";
+                    if (ev.class === "APES") { checkBg = "bg-apes-500"; checkBorder = "border-apes-500"; }
+                    else if (ev.class === "Biology") { checkBg = "bg-bio-500"; checkBorder = "border-bio-500"; }
+                    
+                    const checkboxClass = isDone ? `${checkBg} ${checkBorder} text-white` : `${checkBorder} bg-white/50 dark:bg-gray-800/50`;
+                    
+                    const textLower = ev.title.toLowerCase();
+                    let isImportant = !isDone && (textLower.includes("exam") || textLower.includes("due") || textLower.includes("quiz") || textLower.includes("mock") || textLower.includes("regents"));
+                    const importantStyle = isImportant ? "font-bold ring-1 ring-inset ring-black/5 dark:ring-white/10" : "font-medium";
+                    const textStrike = (!isDone && (isPast || isOff)) ? "line-through opacity-70" : "";
+                    const safeTitle = ev.title.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    
+                    // FIX: Removed break-words so words don't awkwardly split into tiny fragments
+                    const titleHtml = ev.url 
+                        ? `<a href="${ev.url}" target="_blank" class="hover:underline text-blue-600 dark:text-blue-400" onclick="event.stopPropagation()">${ev.title} <svg class="w-2.5 h-2.5 opacity-70 inline-block align-baseline mb-[1px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></a>`
+                        : `<span>${ev.title}</span>`;
+
+                    // FIX: Adjusted padding, margins, and checkbox size to give text maximum breathing room
+                    eventHtml += `
+                    <div onclick="toggleEventDone('${dateStr}', '${safeTitle}')" class="cursor-pointer relative group/event text-[10px] pr-5 pl-1.5 py-1 mb-1.5 rounded-lg border ${colorClass} ${importantStyle} ${textStrike} ${doneStyle} leading-snug transition-all flex items-start gap-1 hover:shadow-sm">
+                        <div class="mt-[2.5px] shrink-0 w-2.5 h-2.5 rounded-sm border-[1.5px] flex items-center justify-center transition-colors ${checkboxClass}">
+                            ${isDone ? `<svg class="w-2 h-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M5 13l4 4L19 7"></path></svg>` : ''}
+                        </div>
+                        <div class="flex-1 leading-[1.35]">${titleHtml}</div>
+                        
+                        <!-- Simple Delete Button on Hover -->
+                        <button onclick="event.stopPropagation(); deleteEvent('${dateStr}', '${safeTitle}', ${ev.isFixed})" class="absolute top-1 right-1 text-gray-400 hover:text-red-500 opacity-0 group-hover/event:opacity-100 transition-opacity bg-white/80 dark:bg-[#1e293b]/80 rounded" title="Delete Event">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    </div>`;
+                });
+                
+                let warningBadge = '';
+                if (!isPast && !isOff && todaysEvents.length >= 4) { 
+                    warningBadge = `<span class="text-[9px] bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded-md font-bold uppercase tracking-wider ml-1">Heavy Load</span>`; 
+                }
+                
+                let offToggleBtn = `<button onclick="toggleDayOff('${dateStr}', ${isHoliday})" class="text-[10px] text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition px-1">✕</button>`;
+
+                let dayNumStyle = (isPast || isOff) ? "text-gray-300 dark:text-gray-600 line-through" : "text-gray-900 dark:text-gray-100";
+                if (isHoliday && !isPast && !isOff) dayNumStyle = "text-red-500"; 
+
+                html += `
+                <div class="${boxClasses}">
+                    <div class="flex justify-between items-start mb-2.5">
+                        <div class="flex items-center gap-1">
+                            <span class="font-extrabold text-sm ${dayNumStyle}">${i}</span>
+                            ${warningBadge}
+                        </div>
+                        ${offToggleBtn}
+                    </div>
+                    <div class="flex-1 flex flex-col gap-0.5">${eventHtml}</div>
+                </div>`;
+            }
+            html += `</div></div></div>`; return html;
+        }
+
+        function renderAll() {
+            const container = document.getElementById('calendar-container');
+            container.innerHTML = '';
+            container.innerHTML += renderMonthHTML(2026, 3, "April");
+            container.innerHTML += renderMonthHTML(2026, 4, "May");
+            container.innerHTML += renderMonthHTML(2026, 5, "June");
+            updateLegendUI();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderResourceLinks();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
